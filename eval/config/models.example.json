@@ -1,0 +1,69 @@
+{
+  "_comment": "复制为 eval/config/models.json 后按需删改；密钥只放环境变量，别写进文件。",
+  "models": {
+    "deepseek": {
+      "provider": "openai_compatible",
+      "model": "deepseek-chat",
+      "base_url": "https://api.deepseek.com/v1",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "temperature": 0.0,
+      "max_tokens": 512
+    },
+    "deepseek-r1": {
+      "provider": "openai_compatible",
+      "model": "deepseek-reasoner",
+      "base_url": "https://api.deepseek.com/v1",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "temperature": 0.0,
+      "max_tokens": 2048
+    },
+    "qwen": {
+      "provider": "openai_compatible",
+      "model": "qwen2.5-72b-instruct",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "api_key_env": "DASHSCOPE_API_KEY",
+      "temperature": 0.0,
+      "max_tokens": 512
+    },
+    "glm": {
+      "provider": "openai_compatible",
+      "model": "glm-4-plus",
+      "base_url": "https://open.bigmodel.cn/api/paas/v4",
+      "api_key_env": "ZHIPU_API_KEY",
+      "temperature": 0.0,
+      "max_tokens": 512
+    },
+    "kimi": {
+      "provider": "openai_compatible",
+      "model": "moonshot-v1-32k",
+      "base_url": "https://api.moonshot.cn/v1",
+      "api_key_env": "MOONSHOT_API_KEY",
+      "temperature": 0.0,
+      "max_tokens": 512
+    },
+    "doubao": {
+      "provider": "openai_compatible",
+      "model": "doubao-1-5-pro-32k-250115",
+      "base_url": "https://ark.cn-beijing.volces.com/api/v3",
+      "api_key_env": "ARK_API_KEY",
+      "temperature": 0.0,
+      "max_tokens": 512
+    },
+    "local-vllm": {
+      "provider": "openai_compatible",
+      "model": "Qwen2.5-7B-Instruct",
+      "base_url": "http://127.0.0.1:8000/v1",
+      "api_key_env": "",
+      "temperature": 0.0,
+      "max_tokens": 512
+    },
+    "local-ollama": {
+      "provider": "openai_compatible",
+      "model": "qwen2.5:7b",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "api_key_env": "",
+      "temperature": 0.0,
+      "max_tokens": 512
+    }
+  }
+}
