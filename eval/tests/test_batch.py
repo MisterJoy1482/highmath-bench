@@ -5,11 +5,13 @@ from __future__ import annotations
 import unittest
 
 from highmath_eval.batch import (
+    _load_done,
     build_package_messages,
     build_sample,
     cell_quota,
     group_cells,
     make_packages,
+    is_fatal,
     parse_package,
 )
 
@@ -132,3 +134,24 @@ class TestPrompt(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestQuotaStop(unittest.TestCase):
+    def test_fatal_messages(self):
+        self.assertTrue(is_fatal("Error 403: insufficient balance"))
+        self.assertTrue(is_fatal("账户余额不足，请充值"))
+        self.assertTrue(is_fatal("quota exceeded"))
+        self.assertFalse(is_fatal("timeout after 60s"))
+        self.assertFalse(is_fatal("429 Organization Rate limit exceeded"))
+
+    def test_error_rows_not_counted_as_done(self):
+        import json
+        import tempfile
+
+        with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as f:
+            f.write(json.dumps({"id": 1, "method": "batch"}) + "\n")
+            f.write(json.dumps({"id": 2, "method": "error"}) + "\n")
+            f.write(json.dumps({"id": 3, "method": "batch_missing"}) + "\n")
+            path = f.name
+        done = _load_done(path)
+        self.assertEqual(done, {"1", "3"})   # 2 号失败过，续跑要重试

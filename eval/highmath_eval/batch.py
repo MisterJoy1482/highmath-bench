@@ -170,7 +170,18 @@ def parse_package(text: str, k: int) -> Dict[int, Optional[str]]:
 
 # ---------------------------------------------------------------- 执行
 
+FATAL_HINTS = ("insufficient", "余额", "quota", "credit", "欠费", "arrears",
+               "expired", "suspend", "payment", "account is not available")
+
+
+def is_fatal(message: str) -> bool:
+    """额度/账户类错误：重试也没用，应该停下来保存进度。"""
+    low = (message or "").lower()
+    return any(h in low for h in FATAL_HINTS)
+
+
 def _load_done(path: str) -> set:
+    """已完成题号。调用失败（method=error）的题不算完成，下次续跑会重试。"""
     done = set()
     if not os.path.exists(path):
         return done
@@ -180,9 +191,13 @@ def _load_done(path: str) -> set:
             if not line:
                 continue
             try:
-                done.add(str(json.loads(line)["id"]))
-            except (json.JSONDecodeError, KeyError):
+                row = json.loads(line)
+            except json.JSONDecodeError:
                 continue
+            if row.get("method") == "error":
+                done.discard(str(row.get("id")))
+            else:
+                done.add(str(row.get("id")))
     return done
 
 
@@ -215,6 +230,7 @@ def run_packages(
 
     lock = threading.Lock()
     ok = err = 0
+    stopped_reason = None
     t0 = time.time()
     todo = []
     for pkg in packages:
@@ -227,6 +243,22 @@ def run_packages(
         print(f"[{spec.name}] 待跑 {len(todo)} 包 / {sum(len(p['items']) for p in todo)} 题"
               f"（已完成 {len(done)} 题）")
 
+    progress_path = os.path.join(out_dir, f"progress_{spec.name}.json")
+
+    def save_progress(current: int, remaining: List[Dict[str, Any]], reason: Optional[str]) -> None:
+        state = {
+            "model": spec.name,
+            "updated_at": datetime.now().isoformat(timespec="seconds"),
+            "packages_total": len(todo),
+            "packages_done": current,
+            "questions_done": ok,
+            "questions_failed": err,
+            "remaining_ids": [i for p in remaining for i in p["ids"]],
+            "stopped_reason": reason,
+        }
+        with open(progress_path, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, indent=2)
+
     with open(pred_path, "a", encoding="utf-8") as fout:
         for n, pkg in enumerate(todo, 1):
             items = pkg["items"]
@@ -238,6 +270,13 @@ def run_packages(
                 else:
                     text, meta = provider.complete(build_package_messages(pkg))
             except ProviderError as exc:
+                if is_fatal(str(exc)):
+                    stopped_reason = str(exc)[:300]
+                    save_progress(n - 1, todo[n - 1:], stopped_reason)
+                    print(f"\n[停止] {stopped_reason}")
+                    print(f"进度已保存 → {progress_path}（已完成 {ok} 题，剩 "
+                          f"{sum(len(p['items']) for p in todo[n - 1:])} 题，续跑接着来）")
+                    break
                 for r in items:
                     fout.write(json.dumps({
                         "id": r["id"], "model": spec.name, "gold": r.get("answer"),
@@ -270,6 +309,7 @@ def run_packages(
                 with lock:
                     ok += 1
             fout.flush()
+            save_progress(n, todo[n:], None)
             if verbose:
                 miss = sum(1 for v in answers.values() if v is None)
                 print(f"  包 {n}/{len(todo)}（{len(items)} 题）缺答 {miss}  {time.time() - t0:.0f}s")
@@ -295,6 +335,9 @@ def run_packages(
             pass
     with open(meta_path, "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
+    if stopped_reason:
+        return pred_path
+    save_progress(len(todo), [], None)
     if verbose:
         print(f"[{spec.name}] 完成 {ok} 题、失败 {err} → {pred_path}")
     return pred_path
