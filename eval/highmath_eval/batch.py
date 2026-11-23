@@ -351,6 +351,14 @@ def run_packages(
                 fout.flush()
                 continue
             answers = parse_package(text, len(items))
+            lines = [ln.strip() for ln in str(text).splitlines() if ln.strip()]
+
+            def line_for(i: int) -> str:
+                """题目在自己的那一行答案，别把整包 18 条都塞进 raw。"""
+                for ln in lines:
+                    if re.match(rf"^\**{i}\s*[.:)：)、]\s*[ABCD]\b", ln):
+                        return ln
+                return str(text)[:200]
             for i, r in enumerate(items, 1):
                 pred = answers.get(i)
                 gold = str(r.get("answer", "")).strip().upper()
@@ -360,7 +368,7 @@ def run_packages(
                     "correct": pred is not None and pred == gold,
                     "method": "batch" if pred else "batch_missing",
                     "note": "",
-                    "raw": text,
+                    "raw": line_for(i),
                     "latency_ms": meta.get("latency_ms"),
                     "usage": meta.get("usage"),
                     "package_id": pkg["package_id"],
