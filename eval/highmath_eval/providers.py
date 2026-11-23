@@ -135,6 +135,19 @@ class MockProvider(BaseProvider):
         return text, {"latency_ms": 0, "usage": {"prompt_tokens": None, "completion_tokens": None},
                       "finish_reason": "stop", "_pred_injected": pred}
 
+    def complete_package(self, items: List[Dict[str, Any]]) -> tuple[str, Dict[str, Any]]:
+        """包内逐题出答案，按「序号.字母」拼成一段——模拟真模型被批量要求后的输出。"""
+        lines = []
+        for i, rec in enumerate(items, 1):
+            text, meta = self.complete([], record=rec)
+            pred = meta.get("_pred_injected") or "A"
+            # 故意留 1/40 的缺行，检验「包内缺答」能被标记出来
+            if int(self._hash(rec, "drop") * 1000) % 40 == 0:
+                continue
+            lines.append(f"{i}.{pred}")
+        return "\n".join(lines), {"latency_ms": 0,
+                                 "usage": {"prompt_tokens": None, "completion_tokens": None}}
+
     def _style(self, style: int, pred: str, rec: Dict[str, Any]) -> str:
         if style < 52:
             return f"解析：\n先判断题干条件，再逐项代入验证。\n综合可得应选 {pred}。\n答案：{pred}"

@@ -21,6 +21,14 @@ from . import errors as err_mod
 from . import prompts as p_mod
 from .providers import build_provider, load_specs
 from .report import build_report, print_report_summary
+from .batch import (
+    build_sample,
+    build_package_prompt,
+    load_sample,
+    make_packages,
+    run_packages,
+    write_sample,
+)
 from .runner import load_dataset, run, select_records, sha256_file
 from .score import (
     format_table,
@@ -186,6 +194,64 @@ def cmd_demo(args: argparse.Namespace) -> None:
     cmd_report(ns)
 
 
+def cmd_batch(args: argparse.Namespace) -> None:
+    """分层抽样 + 组包 + 批量提交（一个请求 18 题，回复按 `1.A` 拆回来）。"""
+    ds = _dataset(args.dataset)
+    recs = load_dataset(ds)
+    pool = [r for r in recs if args.subset == "all" or r.get("subset", "core") == "core"]
+    out_dir = args.out or os.path.join(RESULTS, "batch")
+    sample_path = _dataset(args.sample_out) if args.sample_out else os.path.join(out_dir, "sample.json")
+
+    if os.path.exists(sample_path) and not args.resample:
+        man = load_sample(sample_path)
+        ids = {str(i) for i in man["ids"]}
+        selected = [r for r in pool if str(r["id"]) in ids]
+        print(f"复用已有抽样 {sample_path}：{len(selected)} 题（题号已定死，不会重复推送）")
+    else:
+        selected, man = build_sample(pool, seed=args.seed, lo=args.min, hi=args.max)
+        write_sample(man, sample_path)
+        print(f"抽样完成：{len(pool)} → {len(selected)} 题，清单写入 {sample_path}")
+
+    packages = make_packages(selected, args.pack_size)
+    full = sum(1 for p in packages if len(p["items"]) == args.pack_size)
+    est_chars = sum(len(build_package_prompt(p)) for p in packages)
+    est_in = int(est_chars / 1.6)
+    est_out = len(selected) * 4
+    est_cost = est_in / 1e6 * args.price_in + est_out / 1e6 * args.price_out
+    est_min = len(packages) * args.sec_per_pack / 60
+
+    rows = [[k, v["n_pool"], v["n_pick"], f"{v['n_pick'] / v['n_pool']:.0%}"]
+            for k, v in sorted(man["cells"].items(), key=lambda kv: -kv[1]["n_pool"])]
+    print()
+    print(format_table(["层（板块/难度）", "池中题数", "抽取", "比例"], rows))
+    print()
+    print(f"共 {len(selected)} 题，组 {len(packages)} 包（满 {args.pack_size} 题的 {full} 包）")
+    print(f"预估输入 {est_in / 1000:.1f}K token、输出 {est_out / 1000:.1f}K token"
+          f" ≈ ¥{est_cost:.2f}（按 ¥{args.price_in}/¥{args.price_out} 每 MTok）")
+    print(f"按每包 {args.sec_per_pack:.0f} 秒估算 ≈ {est_min:.0f} 分钟")
+    print()
+
+    if args.dry_run:
+        pkg = packages[0]
+        print("=" * 70)
+        print(build_package_prompt(pkg)[:1200])
+        print("=" * 70)
+        print(f"[dry-run] 第一包题号：{pkg['ids']}")
+        return
+
+    specs = _load_specs_or_fail(args.config)
+    names = [n.strip() for n in args.models.split(",") if n.strip()] if args.models else list(specs)
+    unknown = [n for n in names if n not in specs]
+    if unknown:
+        sys.exit(f"配置里没有这些模型：{', '.join(unknown)}")
+    for name in names:
+        spec = specs[name]
+        provider = build_provider(spec)
+        run_packages(spec, provider, packages, out_dir,
+                     resume=not args.no_resume, max_packages=args.max_packages)
+    print(f"\n预测文件在 {out_dir}，下一步：python3 eval/run_eval.py report -p {out_dir}")
+
+
 def cmd_models(args: argparse.Namespace) -> None:
     if not os.path.exists(args.config):
         print(f"还没有 {args.config}，模板在 {EXAMPLE_CONFIG}")
@@ -267,6 +333,25 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--out", default=None)
     d.add_argument("--no-resume", action="store_true")
     d.set_defaults(func=cmd_demo)
+
+    b = sub.add_parser("batch", help="分层抽样 + 组包批量提交")
+    common(b)
+    b.add_argument("-m", "--models", default="", help="逗号分隔，默认全部")
+    b.add_argument("--config", default=DEFAULT_CONFIG)
+    b.add_argument("--out", default=None)
+    b.add_argument("--sample-out", default=None, help="抽样清单路径（默认 <out>/sample.json）")
+    b.add_argument("--subset", default="core", choices=["core", "all"])
+    b.add_argument("--min", type=int, default=25, help="每层保底题数")
+    b.add_argument("--max", type=int, default=60, help="每层上限题数")
+    b.add_argument("--pack-size", type=int, default=18, help="每包题数")
+    b.add_argument("--max-packages", type=int, default=None)
+    b.add_argument("--dry-run", action="store_true", help="只出抽样/组包计划，不调 API")
+    b.add_argument("--resample", action="store_true", help="忽略已有 sample.json 重新抽")
+    b.add_argument("--no-resume", action="store_true")
+    b.add_argument("--price-in", type=float, default=13.0, help="输入价格 元/MTok")
+    b.add_argument("--price-out", type=float, default=68.0, help="输出价格 元/MTok")
+    b.add_argument("--sec-per-pack", type=float, default=25.0, help="每包预估秒数")
+    b.set_defaults(func=cmd_batch)
 
     m = sub.add_parser("models", help="查看模型配置")
     m.add_argument("--config", default=DEFAULT_CONFIG)
