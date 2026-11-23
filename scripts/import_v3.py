@@ -69,6 +69,11 @@ def why_drop(rec: dict) -> str:
     return ""
 
 
+def IMG_PATH(url: str) -> str:
+    """回到正斜杠 + 相对项目根的路径，跨平台可用。"""
+    return "交付_数据集与评测脚本/dataset/" + url.replace("\\", "/")
+
+
 def to_project(rec: dict, new_id: int) -> dict:
     ext = rec["metadata"]["extensions"]
     q = IMG_REF.sub("（图）", NUM_PREFIX.sub("", rec["question"].strip()))
@@ -89,7 +94,7 @@ def to_project(rec: dict, new_id: int) -> dict:
         "options": opts,
         "answer": rec["answers"][0],
         "analysis": (rec["metadata"].get("answer") or {}).get("explanation") or "",
-        "images": [rec["img_url"]] if rec.get("img_url") else [],
+        "images": [IMG_PATH(rec["img_url"])] if rec.get("img_url") else [],
         "has_formula_image": bool(imp),
         "subset": subset,
         "stem_len": len(q),
@@ -133,7 +138,9 @@ def main() -> None:
     old = BENCH / "benchmark.jsonl"
     if old.exists():
         archive.mkdir(exist_ok=True)
-        old.replace(archive / "benchmark_v1_1400.jsonl")
+        target = archive / "benchmark_v1_1400.jsonl"
+        if not target.exists():          # 只归档一次，重跑不覆盖
+            old.replace(target)
 
     proj = [to_project(rec, i) for i, rec in enumerate(uniq, 1)]
     with old.open("w", encoding="utf-8") as f:
