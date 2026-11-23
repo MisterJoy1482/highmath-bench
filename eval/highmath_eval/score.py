@@ -46,7 +46,9 @@ def _bucket(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 
 def score(pred_rows: Iterable[Dict[str, Any]], records: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
-    rows = [r for r in pred_rows if str(r.get("id")) in records]
+    # 调用失败（余额/网络/超时）不算测评：整行剔除，不进分母，也不算错
+    rows = [r for r in pred_rows
+            if str(r.get("id")) in records and r.get("method") != "error"]
     by_board: Dict[str, List[Dict[str, Any]]] = {}
     by_diff: Dict[str, List[Dict[str, Any]]] = {}
     by_bd: Dict[str, List[Dict[str, Any]]] = {}
