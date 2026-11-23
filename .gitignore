@@ -20,3 +20,8 @@ results/eval/
 
 # 打包产物
 *.egg-info/
+
+# 本地依赖与大体量 mock 产物
+交付_数据集与评测脚本/eval/.vendor/
+交付_数据集与评测脚本/eval/results/*.jsonl
+交付_数据集与评测脚本/eval/results/per_item_*.csv
