@@ -29,14 +29,17 @@ def wilson_ci(k: int, n: int, z: float = 1.96) -> Tuple[float, float]:
 def bucket(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     n = len(rows)
     correct = sum(1 for r in rows if r.get("correct"))
-    lo, hi = wilson_ci(correct, n)
     invalid = sum(1 for r in rows if not r.get("pred"))
     errors = sum(1 for r in rows if r.get("error"))
+    # 准确率分母排除"调用失败"：模型没答上不该算它答错（审计 P1-3）
+    scored = n - errors
+    lo, hi = wilson_ci(correct, scored)
     lat = [r["latency"] for r in rows if r.get("latency")]
     return {
         "n": n,
+        "n_scored": scored,
         "correct": correct,
-        "accuracy": round(correct / n, 4) if n else 0.0,
+        "accuracy": round(correct / scored, 4) if scored else 0.0,
         "ci95": [round(lo, 4), round(hi, 4)],
         "invalid": invalid,
         "invalid_rate": round(invalid / n, 4) if n else 0.0,
@@ -94,15 +97,13 @@ def summarize(rows: List[Dict[str, Any]], meta: Optional[Dict[str, Any]] = None)
     }
     multi = [r for r in rows if int(r.get("rounds") or 1) > 1]
     if multi:
-        changed = [r for r in multi if len({a for a in (r.get("stage_answers") or []) if a}) > 1]
-        gained = sum(1 for r in changed if r.get("correct") and (r.get("stage_answers") or [""])[0] != r.get("gold"))
-        lost = sum(1 for r in changed if not r.get("correct") and (r.get("stage_answers") or [""])[0] == r.get("gold"))
+        judged = [r for r in multi if r.get("deep_agree") is not None]
+        agree = sum(1 for r in judged if r.get("deep_agree"))
         out["stage_behavior"] = {
             "items": len(multi),
-            "changed": len(changed),
-            "changed_rate": round(len(changed) / len(multi), 4),
-            "changed_to_correct": gained,
-            "changed_to_wrong": lost,
+            "agreed": agree,
+            "disagreed": len(judged) - agree,
+            "agree_rate": round(agree / len(judged), 4) if judged else 0.0,
         }
     out["option_distribution"] = dict(Counter(r.get("pred") or "?" for r in rows))
     if meta:
@@ -126,6 +127,7 @@ def format_markdown(summary: Dict[str, Any], title: str = "评测结果") -> str
     lines.append(f"| 准确率 | **{o['accuracy']:.2%}** |")
     lines.append(f"| 95% 置信区间 | [{o['ci95'][0]:.2%}, {o['ci95'][1]:.2%}] |")
     lines.append(f"| 六板块宏平均 | {summary.get('macro_board_accuracy', 0):.2%} |")
+    lines.append(f"| 计分题数 | {o.get('n_scored', o['n'])}（调用失败不计入分母） |")
     lines.append(f"| 未抽取到答案 | {o['invalid']}（{o['invalid_rate']:.2%}） |")
     lines.append(f"| 调用失败 | {o['errors']}（{o['error_rate']:.2%}） |")
     lines.append(f"| 平均单题耗时 | {o['avg_latency']:.2f}s |")
@@ -138,7 +140,7 @@ def format_markdown(summary: Dict[str, Any], title: str = "评测结果") -> str
         lines.append(f"| 平均调用次数 | {u['avg_calls']}（截断 {u['truncated']} 条） |")
     sb = summary.get("stage_behavior")
     if sb:
-        lines.append(f"| 多轮改判 | {sb['changed']}/{sb['items']}（{sb['changed_rate']:.1%}），改对 {sb['changed_to_correct']}、改错 {sb['changed_to_wrong']} |")
+        lines.append(f"| 复核一致率 | {sb['agreed']}/{sb['agreed'] + sb['disagreed']}（{sb['agree_rate']:.1%}，分歧题以首轮为准） |")
     lines.append("")
 
     def table(name: str, key: str, order: Optional[Iterable[str]] = None) -> None:

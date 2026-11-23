@@ -57,7 +57,7 @@ python evaluate.py --provider mock --tag smoke --limit 100
 | 方式 | 命令 | 提示词 | 调用次数 |
 |---|---|---|---|
 | 常规测试 | `--mode normal` | 一次作答，最后一行给答案 | 1 |
-| 深度思考测试 | `--mode deep` | 固定五步推理 + 固定复核轮，独立重算纠错 | 默认 2，可 `--deep-rounds 3` |
+| 深度思考测试 | `--mode deep` | 固定五步推理 + 一轮独立重算（一致采纳、分歧以首轮为准） | 默认 2，可 `--deep-rounds 3` |
 
 ```bash
 cd eval
@@ -67,7 +67,7 @@ python compare.py --results results --out results/leaderboard.md
 ```
 
 最终输出**正确率**（含 95% 置信区间、六板块宏平均、板块×难度矩阵、未抽取率、平均调用次数）。
-两种方式的差值就是"深度思考"的净收益，成本看调用次数与耗时。
+两种方式的差值包含"深度提示词 + 多算一遍"两部分的合计效果，成本看调用次数与耗时。
 
 ---
 
@@ -135,7 +135,7 @@ print(q["metadata"]["extensions"]["board"])     # 板块
 - 同 tag 重跑会**覆盖**旧明细；要续跑加 `--resume`；
 - 非本地端点缺 API Key 会直接退出（exit 2），网络不通在连通性探测阶段退出（exit 3）；
 - 输出被截断（`finish_reason=length`）且没有明确「答案：X」时，记为未抽取，不猜正文里的字母；
-- deep 的复核轮**不把上一轮答案写进提示词**，避免锚定；summary 单列「多轮改判」统计；
+- deep 的复核轮**不把上一轮答案写进提示词**，避免锚定；两轮不一致时以首轮为准，summary 单列「复核一致率」；
 - 离线环境建议 `--subset core`（core 3,811；extended 189 中 149 条图片已本地化、40 条源页无图）；
 - `dataset/review_sample.csv` 是 200 条人工抽检清单（160 纯文字 + 40 图片题），
   填完「人工难度」「是否可解」后跑 `python eval/check_review.py` 可得一致率与 Cohen's kappa。

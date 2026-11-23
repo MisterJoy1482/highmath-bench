@@ -132,6 +132,61 @@ def test_final_stage_failure_falls_back() -> None:
     assert row["fallback_stage"] == 1 and row["error"] == ""
 
 
+def test_img_placeholder_replaced() -> None:
+    """占位符必须被替换成 [图]，否则含图检测与提示词都会失真。"""
+    import json as _json
+    import tempfile
+    from pathlib import Path
+
+    d = {"question": "如图{{img:1}}所示，求体积。", "choices": {"A": "1", "B": "2", "C": "3", "D": "4"},
+         "answers": ["A"], "metadata": {"extensions": {"board": "立体几何"}}}
+    with tempfile.TemporaryDirectory() as td:
+        f = Path(td) / "x.jsonl"
+        f.write_text(_json.dumps(d, ensure_ascii=False) + "\n", encoding="utf-8")
+        import evaluate
+        items = evaluate.load_items(f, {})
+    assert "[图]" in items[0]["stem"], items[0]["stem"]
+    assert "{{img" not in items[0]["stem"]
+
+
+def test_project_schema_options_stripped() -> None:
+    """喂本项目 schema 时不能再拼出 "A. A. 420"。"""
+    import evaluate
+    got = evaluate.normalize_item({"id": 1, "stem": "题干", "options": ["A. 420", "B. 1", "C. 2", "D. 3"],
+                                   "answer": "A"})
+    assert got["options"] == ["420", "1", "2", "3"], got["options"]
+
+
+def test_deep_disagree_falls_back_to_first() -> None:
+    """两轮独立重算不一致时以首轮为准，并记 deep_agree=False。"""
+    row = _run_with([
+        {"text": "答案：B", "finish_reason": "stop"},
+        {"text": "答案：C", "finish_reason": "stop"},
+    ])
+    assert row["pred"] == "B" and row["deep_agree"] is False, row
+    assert row["correct"] is True
+
+
+def test_deep_agree_keeps_answer() -> None:
+    row = _run_with([
+        {"text": "答案：B", "finish_reason": "stop"},
+        {"text": "复核后 答案：B", "finish_reason": "stop"},
+    ])
+    assert row["pred"] == "B" and row["deep_agree"] is True, row
+
+
+def test_error_not_penalized() -> None:
+    """调用失败不计入准确率分母。"""
+    rows = [
+        {"correct": True, "pred": "A"},
+        {"correct": False, "pred": "B"},
+        {"correct": False, "pred": "", "error": "HTTP 500"},
+    ]
+    b = metrics.bucket(rows)
+    assert b["n"] == 3 and b["n_scored"] == 2
+    assert abs(b["accuracy"] - 0.5) < 1e-6, b
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

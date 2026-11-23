@@ -83,6 +83,10 @@ def to_project(rec: dict, new_id: int) -> dict:
     else:
         subset = "core"
     imp = ext.get("has_formula_image") or any("{{img" in v for v in rec["choices"].values())
+    n_img = len(IMG_REF.findall(rec["question"]))
+    img = IMG_PATH(rec["img_url"]) if rec.get("img_url") else ""
+    if img and not (ROOT / img).exists():
+        img = ""  # 下载失败/坏文件的死链不要写进数据
     return {
         "id": new_id,
         "source_url": rec["metadata"]["source"].get("url") or "",
@@ -94,7 +98,9 @@ def to_project(rec: dict, new_id: int) -> dict:
         "options": opts,
         "answer": rec["answers"][0],
         "analysis": (rec["metadata"].get("answer") or {}).get("explanation") or "",
-        "images": [IMG_PATH(rec["img_url"])] if rec.get("img_url") else [],
+        "images": [img] if img else [],
+        "img_placeholders": n_img,
+        "images_incomplete": bool(img and n_img > 1),
         "has_formula_image": bool(imp),
         "subset": subset,
         "stem_len": len(q),

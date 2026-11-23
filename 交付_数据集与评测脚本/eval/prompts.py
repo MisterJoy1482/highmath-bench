@@ -80,8 +80,12 @@ def build_messages(item: Dict, mode: str = "normal") -> Tuple[str, str]:
     return NORMAL_SYSTEM, NORMAL_USER.format(stem=stem, options=opts)
 
 
-def build_verify_messages(item: Dict, previous_answer: str) -> Tuple[str, str]:
-    """复核轮：给定上一轮结论，要求独立重算。"""
+def build_verify_messages(item: Dict, previous_answer: str = "") -> Tuple[str, str]:
+    """复核轮：**不**把上一轮结论写进提示词，要求独立重算（防锚定）。
+
+    previous_answer 仅为兼容旧调用签名保留，不参与组词。
+    两轮答案不一致时由 evaluate.run_one 按"以首轮为准"处理，并记 deep_agree=False。
+    """
     opts = format_options(item["options"])
     stem = item["stem"].strip()
     return VERIFY_SYSTEM, VERIFY_USER.format(
@@ -90,7 +94,8 @@ def build_verify_messages(item: Dict, previous_answer: str) -> Tuple[str, str]:
 
 
 def default_max_tokens(mode: str) -> int:
-    return 1024 if mode == "deep" else 256
+    # normal 给 512：256 对"简要说明 + 答案行"的模型容易截断
+    return 1024 if mode == "deep" else 512
 
 
 # ---------------------------------------------------------------------------

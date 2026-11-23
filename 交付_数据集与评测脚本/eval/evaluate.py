@@ -63,6 +63,12 @@ def normalize_item(d: Dict[str, Any]) -> Dict[str, Any]:
     · 《高考题目数据集 JSON 收集规范 v1.0.0》格式（question/choices/answers/metadata…）
     """
     if "question" not in d or "choices" not in d:
+        # 本项目 schema（stem/options/answer）：选项已带 "A. " 前缀，这里剥掉，
+        # 否则 format_options 会拼成 "A. A. 420"
+        if d.get("stem") is not None and d.get("options"):
+            d = dict(d)
+            d["options"] = [re.sub(r"^\s*[A-DＡ-Ｄ]\s*[.、．:：]\s*", "", str(o)) for o in d["options"]]
+            d["stem"] = re.sub(r"\{\{img:\d+\}\}", "[图]", d["stem"])
         return d
     md = d.get("metadata") or {}
     ext = md.get("extensions") or {}
@@ -79,7 +85,7 @@ def normalize_item(d: Dict[str, Any]) -> Dict[str, Any]:
         "split": ext.get("split"),
         "source": (md.get("source") or {}).get("name") or "unknown",
         "year": exam.get("year"),
-        "stem": re.sub(r"\{\{img://d+//}//}", "[图]", d.get("question") or ""),
+        "stem": re.sub(r"\{\{img:\d+\}\}", "[图]", d.get("question") or ""),
         "options": [choices[k] for k in sorted(choices)],
         "answer": (answers or [""])[0],
         "analysis": (md.get("answer") or {}).get("explanation") or "",
@@ -224,10 +230,15 @@ def run_one(
             pred_stage = ""
         stage_answers.append(pred_stage)
 
-    # 判分以最后一个**有效**轮次为准：末轮失败/空时回退到上一轮，并记录回退
+    # 判分：
+    #   单轮   → 直接取该轮。
+    #   多轮   → 复核轮是**独立重算**（提示词不含上一轮结论，防锚定），因此两轮答案
+    #            一致才采纳；不一致时以首轮（完整深度思考）为准，并记为分歧。
+    #            末轮失败/空时回退到上一轮。
     final_stage = len(stage_answers)
     pred = stage_answers[-1] if stage_answers else ""
     fallback = False
+    agree = None
     if not pred:
         for i in range(len(stage_answers) - 2, -1, -1):
             if stage_answers[i]:
@@ -235,6 +246,13 @@ def run_one(
                 final_stage = i + 1
                 fallback = i + 1 != len(stage_answers)
                 break
+    if total_rounds > 1 and len(stage_answers) > 1:
+        first, last = stage_answers[0], stage_answers[-1]
+        if first and last:
+            agree = first == last
+            if not agree:
+                # 独立重算出现分歧：不盲从末轮，回到首轮结论
+                pred, final_stage = first, 1
     method = prompts.extract_answer(last_text, item.get("options"))[1]
 
     # error 只在"最终没有答案"时保留，避免答对却被算作失败（审计 P1-3）
@@ -247,6 +265,7 @@ def run_one(
         "stage_errors": stage_errors,
         "stage_truncated": stage_truncated,
         "fallback_stage": final_stage if fallback else None,
+        "deep_agree": agree,
         "calls": total_rounds,
         "board": item.get("board"),
         "sub_board": item.get("sub_board"),
