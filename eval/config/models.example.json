@@ -35,11 +35,12 @@
     },
     "kimi": {
       "provider": "openai_compatible",
-      "model": "moonshot-v1-32k",
+      "model": "kimi-k3",
       "base_url": "https://api.moonshot.cn/v1",
-      "api_key_env": "MOONSHOT_API_KEY",
-      "temperature": 0.0,
-      "max_tokens": 512
+      "api_key_env": "KIMI_API_KEY",
+      "temperature": 1.0,
+      "max_tokens": 2048,
+      "rpm": 2.5
     },
     "doubao": {
       "provider": "openai_compatible",
@@ -64,6 +65,15 @@
       "api_key_env": "",
       "temperature": 0.0,
       "max_tokens": 512
+    },
+    "kimi-k3.1-pro": {
+      "provider": "openai_compatible",
+      "model": "kimi-k3.1-pro",
+      "base_url": "https://api.moonshot.cn/v1",
+      "api_key_env": "KIMI_API_KEY",
+      "temperature": 1.0,
+      "max_tokens": 2048,
+      "rpm": 2.5
     }
   }
 }

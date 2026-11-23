@@ -32,6 +32,7 @@ import yaml
 
 import metrics
 import prompts
+import providers
 from providers import Completion, build_provider, call_with_retry
 
 log = logging.getLogger("eval")
@@ -305,6 +306,8 @@ def main() -> int:
     ap.add_argument("--temperature", type=float, default=None)
     ap.add_argument("--max-tokens", type=int, default=None)
     ap.add_argument("--concurrency", type=int, default=None)
+    ap.add_argument("--rpm", type=float, default=None,
+                    help="每分钟请求数上限（全局生效）。免费档常见 RPM=3，必须限速否则一直 429")
     ap.add_argument("--mode", default="", choices=["", "normal", "deep"],
                     help="测试方式：normal 常规作答；deep 深度反复思考（固定提示词多轮复核）")
     ap.add_argument("--deep-rounds", type=int, default=None,
@@ -418,9 +421,16 @@ def main() -> int:
         return 0
 
     provider = build_provider(prov_cfg)
+    rpm = args.rpm if args.rpm is not None else float(cfg.get("run", {}).get("rpm") or 0)
+    if rpm:
+        provider = providers.ThrottledProvider(provider, rpm)
+        log.info("限速：%.1f 次/分钟（约每 %.1f 秒一次）", rpm, 60.0 / rpm)
     if not args.skip_probe and prov_cfg.get("type") != "mock":
         log.info("连通性探测中……")
-        probe = provider.complete("你是连通性测试助手。", "请只回复 ok", temperature=0.0, max_tokens=4)
+        # 探测必须用本次评测的解码参数：部分模型（如 kimi-k3）只接受固定 temperature，
+        # 用 0.0 探测会在真正开跑前就误判为"连不通"
+        probe = call_with_retry(provider, "你是连通性测试助手。", "请只回复 ok",
+                                temperature=temperature, max_tokens=8, retries=3)
         if probe.error:
             log.error("连通性探测失败，未开始评测：%s", probe.error)
             log.error("检查 base_url / API Key / 网络后重试；确需跳过可加 --skip-probe")

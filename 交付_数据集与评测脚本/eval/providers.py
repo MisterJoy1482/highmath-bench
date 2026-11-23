@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import random
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
@@ -79,6 +80,11 @@ class OpenAICompatProvider(Provider):
             choice = (data.get("choices") or [{}])[0]
             msg = choice.get("message") or {}
             text = msg.get("content") or ""
+            # 推理型模型（kimi-k3、deepseek-reasoner 等）把思维链放在 reasoning_content：
+            # max_tokens 被思维链吃光时 content 为空，直接从空串抽取会误判成"未作答"。
+            reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
+            if not text and reasoning:
+                text = reasoning
             if not text and choice.get("text"):
                 text = choice["text"]
             usage = data.get("usage") or {}
@@ -89,7 +95,8 @@ class OpenAICompatProvider(Provider):
                 prompt_tokens=int(usage.get("prompt_tokens") or 0),
                 completion_tokens=int(usage.get("completion_tokens") or 0),
                 finish_reason=str(choice.get("finish_reason") or ""),
-                raw={"finish_reason": choice.get("finish_reason")},
+                raw={"finish_reason": choice.get("finish_reason"),
+                     "reasoning_tokens": (usage.get("completion_tokens_details") or {}).get("reasoning_tokens", 0)},
             )
         except Exception as exc:  # noqa: BLE001
             return Completion("", self.model, time.time() - t0, error=f"{type(exc).__name__}: {exc}")
@@ -199,6 +206,30 @@ class MockProvider(Provider):
         return Completion(text="答案：A", model="mock", latency=0.002, finish_reason="stop")
 
 
+class ThrottledProvider(Provider):
+    """按每分钟请求数限速（免费档 RPM 很低，不限速会一直撞 429）。
+
+    间隔在**全局**生效：并发线程共享同一个节拍器，不会因为开多线程而突破限制。
+    """
+
+    def __init__(self, inner: Provider, rpm: float) -> None:
+        self.inner = inner
+        self.name = getattr(inner, "name", "inner")
+        self.interval = 60.0 / rpm if rpm and rpm > 0 else 0.0
+        self._next = 0.0
+        self._lock = threading.Lock()
+
+    def complete(self, system: str, user: str, *, temperature: float, max_tokens: int) -> Completion:
+        if self.interval:
+            with self._lock:
+                now = time.time()
+                wait = max(0.0, self._next - now)
+                self._next = max(now, self._next) + self.interval
+            if wait:
+                time.sleep(wait)
+        return self.inner.complete(system, user, temperature=temperature, max_tokens=max_tokens)
+
+
 # ---------------------------------------------------------------------------
 def build_provider(cfg: Dict[str, Any]) -> Provider:
     kind = str(cfg.get("type") or "openai").lower()
@@ -233,5 +264,10 @@ def call_with_retry(
         last = c
         log.warning("调用失败（第 %d/%d 次）：%s", attempt, retries, c.error)
         if attempt < retries:
-            time.sleep(backoff ** (attempt - 1) * 0.5)
+            wait = backoff ** (attempt - 1) * 0.5
+            low = c.error.lower()
+            if "429" in c.error or "rate limit" in low or "rpm" in low:
+                # 限流（如 kimi 免费档 RPM=3）退避太短只会继续撞墙
+                wait = max(wait, 3.0 * attempt)
+            time.sleep(wait)
     return last or Completion("", error="unknown")
