@@ -232,6 +232,18 @@ def run_packages(
     ok = err = 0
     stopped_reason = None
     t0 = time.time()
+    # 限速：免费档 RPM 只有个位数，包与包之间按 rpm 拉开间隔
+    rpm = float((getattr(spec, "extra", {}) or {}).get("rpm") or 0)
+    gap = 60.0 / rpm if rpm > 0 else 0.0
+    last_call = [0.0]
+
+    def pace() -> None:
+        if gap <= 0:
+            return
+        wait = last_call[0] + gap - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        last_call[0] = time.time()
     todo = []
     for pkg in packages:
         remain = [r for r in pkg["items"] if str(r["id"]) not in done]
@@ -263,12 +275,28 @@ def run_packages(
         for n, pkg in enumerate(todo, 1):
             items = pkg["items"]
             ts = datetime.now().isoformat(timespec="seconds")
+            text = meta = None
+            last_exc = None
+            for attempt in range(1, 4):          # 429 单独再等等重试，别浪费这一包
+                try:
+                    pace()
+                    ask = getattr(provider, "complete_package", None)
+                    if ask is not None:
+                        text, meta = ask(items)
+                    else:
+                        text, meta = provider.complete(build_package_messages(pkg))
+                    last_exc = None
+                    break
+                except ProviderError as exc:
+                    last_exc = exc
+                    if is_fatal(str(exc)) or "429" not in str(exc):
+                        break
+                    wait = 20 * attempt
+                    print(f"    429 限速，等 {wait}s 重试（第 {attempt} 次）")
+                    time.sleep(wait)
             try:
-                ask = getattr(provider, "complete_package", None)
-                if ask is not None:
-                    text, meta = ask(items)
-                else:
-                    text, meta = provider.complete(build_package_messages(pkg))
+                if last_exc is not None:
+                    raise last_exc
             except ProviderError as exc:
                 if is_fatal(str(exc)):
                     stopped_reason = str(exc)[:300]

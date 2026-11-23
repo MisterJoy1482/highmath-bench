@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import ssl
 import time
 import urllib.error
 import urllib.request
@@ -46,6 +47,30 @@ class ModelSpec:
 
 class ProviderError(RuntimeError):
     pass
+
+
+def _ssl_context() -> Optional[ssl.SSLContext]:
+    """Python 自带的证书列表在 macOS 上常常是空的，导致 CERTIFICATE_VERIFY_FAILED。
+
+    依次尝试：环境变量指定的 CA → certifi → 系统证书（macOS /etc/ssl、Debian ca-certificates）。
+    """
+    cands = [os.environ.get("SSL_CERT_FILE"), "/etc/ssl/cert.pem",
+             "/opt/homebrew/etc/ca-certificates/cert.pem",
+             "/usr/local/etc/ca-certificates/cert.pem",
+             "/etc/ssl/certs/ca-certificates.crt"]
+    try:
+        import certifi  # type: ignore
+
+        cands.insert(1, certifi.where())
+    except Exception:
+        pass
+    for path in cands:
+        if path and os.path.exists(path):
+            try:
+                return ssl.create_default_context(cafile=path)
+            except ssl.SSLError:
+                continue
+    return ssl.create_default_context()
 
 
 class BaseProvider:
@@ -82,9 +107,16 @@ class OpenAICompatibleProvider(BaseProvider):
             t0 = time.time()
             try:
                 req = urllib.request.Request(url, data=body, headers=headers, method="POST")
-                with urllib.request.urlopen(req, timeout=self.spec.timeout) as resp:
+                if not hasattr(self, "_ctx"):
+                    self._ctx = _ssl_context()
+                with urllib.request.urlopen(req, timeout=self.spec.timeout, context=self._ctx) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
-                text = data["choices"][0]["message"]["content"] or ""
+                msg = data["choices"][0].get("message") or {}
+                text = msg.get("content") or ""
+                if not text.strip():
+                    # 推理型模型（kimi-k3.1-pro 等）把思考放 reasoning_content，
+                    # max_tokens 被思维链吃光时 content 就是空的，退回用思考内容兜底
+                    text = msg.get("reasoning_content") or ""
                 usage = data.get("usage") or {}
                 return text, {
                     "latency_ms": int((time.time() - t0) * 1000),
