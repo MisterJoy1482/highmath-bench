@@ -212,6 +212,30 @@ def load_sample(path: str) -> Dict[str, Any]:
         return json.load(f)
 
 
+def fetch_balance(spec) -> Optional[float]:
+    """查余额（Moonshot 兼容）；查不到返回 None，不影响主流程。"""
+    import urllib.error
+    import urllib.request
+
+    base = str(getattr(spec, "base_url", "") or "").rstrip("/")
+    key_env = getattr(spec, "api_key_env", "") or ""
+    key = os.environ.get(key_env, "")
+    if not base or not key:
+        return None
+    url = base + "/users/me/balance"
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {key}"})
+    try:
+        from .providers import _ssl_context
+        with urllib.request.urlopen(req, timeout=20, context=_ssl_context()) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return None
+    try:
+        return float(data["data"]["available_balance"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def run_packages(
     spec,
     provider,
@@ -220,6 +244,7 @@ def run_packages(
     resume: bool = True,
     verbose: bool = True,
     max_packages: Optional[int] = None,
+    stop_below: float = 0.0,
 ) -> str:
     """逐包请求，把每题拆成一行写进 pred_<model>.jsonl（与单题模式产物同构）。"""
     from .providers import ProviderError
@@ -273,6 +298,15 @@ def run_packages(
 
     with open(pred_path, "a", encoding="utf-8") as fout:
         for n, pkg in enumerate(todo, 1):
+            if stop_below > 0:
+                bal = fetch_balance(spec)
+                if bal is not None and bal < stop_below:
+                    stopped_reason = f"余额 {bal:.2f} 元 < 阈值 {stop_below:.2f}"
+                    save_progress(n - 1, todo[n - 1:], stopped_reason)
+                    print(f"\n[停止] {stopped_reason}")
+                    print(f"进度已保存 → {progress_path}（已完成 {ok} 题，剩 "
+                          f"{sum(len(p['items']) for p in todo[n - 1:])} 题）")
+                    break
             items = pkg["items"]
             ts = datetime.now().isoformat(timespec="seconds")
             text = meta = None

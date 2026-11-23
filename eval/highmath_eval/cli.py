@@ -202,6 +202,10 @@ def cmd_batch(args: argparse.Namespace) -> None:
     out_dir = args.out or os.path.join(RESULTS, "batch")
     sample_path = _dataset(args.sample_out) if args.sample_out else os.path.join(out_dir, "sample.json")
 
+    old_ids = set()
+    if os.path.exists(sample_path):
+        old_ids = {str(i) for i in load_sample(sample_path)["ids"]}
+
     if os.path.exists(sample_path) and not args.resample:
         man = load_sample(sample_path)
         ids = {str(i) for i in man["ids"]}
@@ -209,8 +213,13 @@ def cmd_batch(args: argparse.Namespace) -> None:
         print(f"复用已有抽样 {sample_path}：{len(selected)} 题（题号已定死，不会重复推送）")
     else:
         selected, man = build_sample(pool, seed=args.seed, lo=args.min, hi=args.max)
+        new_ids = {str(r["id"]) for r in selected}
+        lost = old_ids - new_ids
+        if lost:                       # 老清单里的题号必须还在，否则已跑的结果就白费了
+            raise SystemExit(f"[中止] 新抽样丢了 {len(lost)} 个已跑题号（先别 --resample，换回原参数）")
         write_sample(man, sample_path)
-        print(f"抽样完成：{len(pool)} → {len(selected)} 题，清单写入 {sample_path}")
+        print(f"抽样完成：{len(pool)} → {len(selected)} 题（含已跑 {len(old_ids & new_ids)} 题），"
+              f"清单写入 {sample_path}")
 
     packages = make_packages(selected, args.pack_size)
     full = sum(1 for p in packages if len(p["items"]) == args.pack_size)
@@ -248,7 +257,8 @@ def cmd_batch(args: argparse.Namespace) -> None:
         spec = specs[name]
         provider = build_provider(spec)
         run_packages(spec, provider, packages, out_dir,
-                     resume=not args.no_resume, max_packages=args.max_packages)
+                     resume=not args.no_resume, max_packages=args.max_packages,
+                     stop_below=args.stop_below)
     print(f"\n预测文件在 {out_dir}，下一步：python3 eval/run_eval.py report -p {out_dir}")
 
 
@@ -344,6 +354,8 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--min", type=int, default=25, help="每层保底题数")
     b.add_argument("--max", type=int, default=60, help="每层上限题数")
     b.add_argument("--pack-size", type=int, default=18, help="每包题数")
+    b.add_argument("--stop-below", type=float, default=0.0,
+                   help="每包开始前查余额，低于该值（元）就停下（0=不查）")
     b.add_argument("--max-packages", type=int, default=None)
     b.add_argument("--dry-run", action="store_true", help="只出抽样/组包计划，不调 API")
     b.add_argument("--resample", action="store_true", help="忽略已有 sample.json 重新抽")
