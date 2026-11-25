@@ -371,6 +371,7 @@ def run_packages(
                     "raw": line_for(i),
                     "latency_ms": meta.get("latency_ms"),
                     "usage": meta.get("usage"),
+                    "finish_reason": meta.get("finish_reason"),
                     "package_id": pkg["package_id"],
                     "pos_in_package": i,
                     "ts": ts,
