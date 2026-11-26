@@ -1,0 +1,2 @@
+﻿model,n,correct,accuracy,valid_rate,ci95_low,ci95_high
+kimi-k3.1-pro-max,132,61,0.4621,0.9545,0.3793,0.547

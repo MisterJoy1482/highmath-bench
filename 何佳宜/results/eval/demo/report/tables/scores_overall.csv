@@ -1,0 +1,4 @@
+﻿model,n,correct,accuracy,valid_rate,ci95_low,ci95_high
+mock-deepseek,582,470,0.8076,0.9467,0.7736,0.8375
+mock-qwen,582,441,0.7577,0.9296,0.7213,0.7908
+mock-glm,582,377,0.6478,0.9278,0.6081,0.6855

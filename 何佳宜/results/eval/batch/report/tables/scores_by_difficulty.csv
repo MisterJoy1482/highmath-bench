@@ -1,0 +1,4 @@
+﻿model,group,n,correct,accuracy,valid_rate,ci95_low,ci95_high
+kimi-k3.1-pro,基础,1564,1494,0.9552,1.0,0.9438,0.9644
+kimi-k3.1-pro,中档,1417,1361,0.9605,1.0,0.949,0.9694
+kimi-k3.1-pro,压轴,637,585,0.9184,1.0,0.8945,0.9372

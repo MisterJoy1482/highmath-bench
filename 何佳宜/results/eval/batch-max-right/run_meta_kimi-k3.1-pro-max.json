@@ -1,0 +1,10 @@
+{
+  "model": "kimi-k3.1-pro-max",
+  "mode": "batch",
+  "model_id": "kimi-k3.1-pro",
+  "created_at": "2026-11-25T23:06:18",
+  "n_packages": 25,
+  "n_questions": 146,
+  "max_tokens": 12000,
+  "temperature": 1.0
+}

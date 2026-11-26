@@ -1,0 +1,2 @@
+﻿model,n,correct,accuracy,valid_rate,ci95_low,ci95_high
+kimi-k3.1-pro,3618,3440,0.9508,1.0,0.9433,0.9574

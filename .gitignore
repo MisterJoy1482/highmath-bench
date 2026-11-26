@@ -1,6 +1,6 @@
 # 环境
-crawler/.venv/
 .venv/
+venv/
 __pycache__/
 *.py[cod]
 
@@ -8,12 +8,12 @@ __pycache__/
 .DS_Store
 
 # 数据库（体积大，需要时用脚本重建）
-data/k12.sqlite3
-data/k12.sqlite3-shm
-data/k12.sqlite3-wal
+k12.sqlite3
+k12.sqlite3-shm
+k12.sqlite3-wal
 
 # 本地模型配置（含密钥环境变量名）
-eval/config/models.json
+models.json
 
 # 评测运行产物（mock 或不稳定的中间结果，报告按需单独提交）
 results/eval/
@@ -22,6 +22,5 @@ results/eval/
 *.egg-info/
 
 # 本地依赖与大体量 mock 产物
-交付_数据集与评测脚本/eval/.vendor/
-交付_数据集与评测脚本/eval/results/*.jsonl
-交付_数据集与评测脚本/eval/results/per_item_*.csv
+.vendor/
+per_item_*.csv

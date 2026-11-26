@@ -1,0 +1,9 @@
+{
+ "n": 178,
+ "corrected": 89,
+ "cost": 13.397705,
+ "packages": 30,
+ "tokens_in": 21525,
+ "tokens_out": 192910,
+ "equiv_full": 0.9754007739082365
+}

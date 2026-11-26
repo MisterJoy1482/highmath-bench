@@ -1,0 +1,4 @@
+﻿model,group,n,correct,accuracy,valid_rate,ci95_low,ci95_high
+kimi-k3.1-pro-max,基础,46,19,0.413,0.913,0.2829,0.5566
+kimi-k3.1-pro-max,中档,40,19,0.475,0.95,0.3294,0.625
+kimi-k3.1-pro-max,压轴,46,23,0.5,1.0,0.3612,0.6388
