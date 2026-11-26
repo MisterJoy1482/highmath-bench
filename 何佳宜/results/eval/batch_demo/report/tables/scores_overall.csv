@@ -1,3 +1,0 @@
-﻿model,n,correct,accuracy,valid_rate,ci95_low,ci95_high
-mock-kimi,54,41,0.7593,0.9815,0.6305,0.8536
-mock-qwen,54,36,0.6667,1.0,0.5336,0.7776

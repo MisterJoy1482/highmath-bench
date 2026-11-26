@@ -1,10 +1,10 @@
 # HighMath-Bench 基础评测报告
 
-生成时间：2026-11-26 09:43　｜　评测集：3618 题（全库 3816 题，纯文本核心集 3618 题，含公式图 198 题默认剔除）
+生成时间：2026-11-26 09:46　｜　评测集：3618 题（全库 3816 题，纯文本核心集 3618 题，含公式图 198 题默认剔除）
 
 ## 1. 评测设置
 
-- 数据：data/benchmark/benchmark.jsonl（sha256 前 16 位 `016e611e3221bd61`）
+- 数据：data/benchmark/benchmark.jsonl（sha256 前 16 位 `9308e6681d1b4419`）
 - Prompt：E-Eval answer-only 模板；zero-shot；temperature=0；只比较选项字母
 - 判分：抽取选项字母与标准答案严格比对；无效输出按错计，另报有效作答率
 

@@ -15,13 +15,23 @@ k12.sqlite3-wal
 # 本地模型配置（含密钥环境变量名）
 models.json
 
-# 评测运行产物（mock 或不稳定的中间结果，报告按需单独提交）
-results/eval/
+# 评测运行产物（原始预测与日志不入库；报告、表格、错题清单入库）
+results/*/pred_*.jsonl
+results/*/pred_backup*.jsonl
+results/*/progress_*.json
+results/*/run.log
+results/demo/
+results/batch_demo/
+results/pilot-max/
+results/real/
+
+# 按需生成，不入库
+data/benchmark/prompts.jsonl
 
 # 打包产物
 *.egg-info/
 
-# 本地依赖与大体量 mock 产物
+# 本地依赖与大体量中间产物
 .vendor/
 per_item_*.csv
 

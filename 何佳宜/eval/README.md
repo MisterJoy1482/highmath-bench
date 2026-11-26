@@ -33,7 +33,7 @@ python3 eval/run_eval.py demo --limit 300
 python3 -m unittest discover -s eval/tests -t eval
 ```
 
-演练产物在 `results/eval/demo/`，报告是 `results/eval/demo/report/report.md`。
+演练产物在 `results/demo/`，报告是 `results/demo/report/report.md`。
 里面的数字是**假模型**造出来的，只用来看流程和表长什么样，别当结论。
 
 ## 真跑模型
@@ -48,7 +48,7 @@ export DASHSCOPE_API_KEY=sk-xxx
 python3 eval/run_eval.py models                      # 确认配置读到了
 python3 eval/run_eval.py run -m deepseek,qwen --limit 100   # 先小样本试跑
 python3 eval/run_eval.py run -m deepseek,qwen                # 全量 1376 题
-python3 eval/run_eval.py report -p results/eval/run1         # 出报告
+python3 eval/run_eval.py report -p results/run1         # 出报告
 ```
 
 配置项（`eval/config/models.json` 每个模型一段）：
@@ -91,14 +91,14 @@ export MOONSHOT_API_KEY=...
 python3 eval/run_eval.py batch -m kimi-k3.1-pro
 
 # 出报告（产物与单题模式完全兼容）
-python3 eval/run_eval.py report -p results/eval/batch
+python3 eval/run_eval.py report -p results/batch
 ```
 
 **抽样规则**：每个「板块 × 难度」层保底 25 题、上限 60 题；层里题越多抽得越稀，
 `n = 60 × (N/N_max)^0.55` 夹到 `[25, 60]`。当前 18 层共抽 **853 题**，覆盖面从
 56 题（导数·压轴）的 45% 到 294 题的 20%。
 
-**题号先定死**：抽样结果写进 `results/eval/batch/sample.json`，后面无论重跑几次、
+**题号先定死**：抽样结果写进 `results/batch/sample.json`，后面无论重跑几次、
 换几个模型，都按这份题号清单来，不会重复推送也不会漏。要重抽加 `--resample`。
 
 **组包**：轮转取题（每层一道循环），所以一包 18 题必然是 18 层各 1 题，
@@ -147,7 +147,7 @@ D. ...
 ## 输出结构
 
 ```
-results/eval/<run>/
+results/<run>/
 ├── pred_<model>.jsonl          逐题结果：gold / pred / method / raw / 耗时
 ├── run_meta_<model>.json       模型、prompt 变体、题库 sha256、时间，用于复现
 └── report/

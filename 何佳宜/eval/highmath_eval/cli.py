@@ -4,8 +4,8 @@
     python eval/run_eval.py prompts            # 只生成 prompt，看格式
     python eval/run_eval.py demo               # 全流程离线演练（Mock 模型）
     python eval/run_eval.py run -m qwen,deepseek --limit 100
-    python eval/run_eval.py score -p results/eval/<run>/predictions.jsonl
-    python eval/run_eval.py report -p results/eval/<run>/predictions.jsonl
+    python eval/run_eval.py score -p results/<run>/predictions.jsonl
+    python eval/run_eval.py report -p results/<run>/predictions.jsonl
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ DEFAULT_DATASET = os.path.join(ROOT, "data", "benchmark", "benchmark.jsonl")
 DEFAULT_CONFIG = os.path.join(HERE, "config", "models.json")
 EXAMPLE_CONFIG = os.path.join(HERE, "config", "models.example.json")
 SPEC_PATH = os.path.join(ROOT, "data", "benchmark", "spec.json")
-RESULTS = os.path.join(ROOT, "results", "eval")
+RESULTS = os.path.join(ROOT, "results")
 
 
 def _dataset(path: str) -> str:

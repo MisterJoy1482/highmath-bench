@@ -49,22 +49,23 @@ Kimi K3.1 Pro（`kimi-k3.1-pro`，temperature 1.0，`reasoning_effort=low`，18 
 | --- | --- |
 | `data/benchmark/stats.json` | 本版分布统计与逐条剔除原因 |
 | `data/benchmark/spec.json` | 六大板块定义、关键词、难度划分标准 |
-| `data/benchmark/prompts.jsonl` | 3618 条评测 prompt，可直接喂给任何模型 |
-| `交付_数据集与评测脚本/dataset/benchmark_v3.template.jsonl` | 同学交付的原始 4000 条（v3 规范，清洗的原料） |
-| `交付_数据集与评测脚本/dataset/removed.csv` | 被剔除的 184 条及原因 |
-| `data/benchmark/archive/benchmark_v1_1400.jsonl` | 旧版 1400 条，留档 |
-| `data/questions.jsonl` | 爬取的原始题库（2155 条，旧版口径） |
+| `data/images/` | 232 张题图（对应 116 道含图题） |
+| `data/provenance/` | v3 规范原文件、剔除清单、质量报告、分布图（溯源用） |
+| `data/benchmark/prompts.jsonl` | 由 `run_eval.py prompts` 生成，不入库，随时重造 |
 
 ## 代码结构
 
 ```
-crawler/     教辅站点爬虫（k12crawler 包：pipeline / storage / 测试）
-交付_数据集与评测脚本/  同学交付的独立可跑版本：4000 条数据集 + 另一套评测脚本
-data/        题库与数据集
-docs/        进度、清洗说明、评测结果、实验记录
-eval/        评测工具：生成 prompt、调 API（含批量）、抽答案、打分、错题归档、出报告
-results/     数据质量检查与评测产物（运行产物不入库，报告入 docs/）
-scripts/     一次性脚本（数据集导入与清洗）
+何佳宜/
+├── data/
+│   ├── benchmark/        主数据集（benchmark.jsonl 3816 题 + spec/stats）
+│   ├── images/           232 张题图
+│   └── provenance/       v3 原文件、剔除清单、质量报告（溯源）
+├── eval/                 评测工具：prompt、调 API（含批量）、抽答案、打分、错题归档、出报告
+├── results/              各轮评测产物（batch / batch-wrong / data_quality …）
+├── docs/                 进度、清洗说明、评测结果、实验记录
+├── crawler/              教辅站点爬虫（k12crawler 包）
+└── archive/              旧版数据、组员交付的评测脚本（留档，不参与运行）
 ```
 
 ## 复现
@@ -86,7 +87,7 @@ python3 eval/run_eval.py batch -m kimi-k3.1-pro --dry-run   # 先看抽样与花
 python3 eval/run_eval.py batch -m kimi-k3.1-pro --stop-below 0.5
 
 # 5. 出报告
-python3 eval/run_eval.py report -p results/eval/batch
+python3 eval/run_eval.py report -p results/batch
 ```
 
 评测工具细节见 [`eval/README.md`](eval/README.md)。
