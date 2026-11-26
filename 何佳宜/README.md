@@ -64,6 +64,7 @@ Kimi K3.1 Pro（`kimi-k3.1-pro`，temperature 1.0，`reasoning_effort=low`，18 
 ├── eval/                 评测工具：prompt、调 API（含批量）、抽答案、打分、错题归档、出报告
 ├── results/              各轮评测产物（batch / batch-wrong / data_quality …）
 ├── docs/                 进度、清洗说明、评测结果、实验记录
+├── tools/                数据集质量检查脚本（check.py / test.py）
 ├── crawler/              教辅站点爬虫（k12crawler 包）
 └── archive/              旧版数据、组员交付的评测脚本（留档，不参与运行）
 ```
