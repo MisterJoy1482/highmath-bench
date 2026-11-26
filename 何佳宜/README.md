@@ -63,7 +63,7 @@ Kimi K3.1 Pro（`kimi-k3.1-pro`，temperature 1.0，`reasoning_effort=low`，18 
 │   └── provenance/       v3 原文件、剔除清单、质量报告（溯源）
 ├── eval/                 评测工具：prompt、调 API（含批量）、抽答案、打分、错题归档、出报告
 ├── results/              各轮评测产物（batch / batch-wrong / data_quality …）
-├── docs/                 进度、清洗说明、评测结果、实验记录
+├── docs/                 清洗说明与评测结果
 ├── tools/                数据集质量检查脚本（check.py / test.py）
 ├── crawler/              教辅站点爬虫（k12crawler 包）
 └── archive/              旧版数据、组员交付的评测脚本（留档，不参与运行）
@@ -94,8 +94,6 @@ python3 eval/run_eval.py report -p results/batch
 评测工具细节见 [`eval/README.md`](eval/README.md)。
 
 ## 进度
-
-详细记录见 [`docs/progress.md`](docs/progress.md)，每次真跑的台账见 [`docs/实验记录.md`](docs/实验记录.md)。
 
 | 阶段 | 课程要求 | 状态 |
 | --- | --- | --- |
