@@ -24,3 +24,6 @@ results/eval/
 # 本地依赖与大体量 mock 产物
 .vendor/
 per_item_*.csv
+
+# import_v3.py 的中间输出（内容已并入 data/benchmark/benchmark.jsonl）
+交付_数据集与评测脚本/dataset/benchmark_v3.clean.jsonl

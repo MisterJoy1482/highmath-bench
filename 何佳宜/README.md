@@ -50,8 +50,7 @@ Kimi K3.1 Pro（`kimi-k3.1-pro`，temperature 1.0，`reasoning_effort=low`，18 
 | `data/benchmark/stats.json` | 本版分布统计与逐条剔除原因 |
 | `data/benchmark/spec.json` | 六大板块定义、关键词、难度划分标准 |
 | `data/benchmark/prompts.jsonl` | 3618 条评测 prompt，可直接喂给任何模型 |
-| `交付_数据集与评测脚本/dataset/benchmark_v3.template.jsonl` | 同学交付的原始 4000 条（v3 规范） |
-| `交付_数据集与评测脚本/dataset/benchmark_v3.clean.jsonl` | 清洗后的 3816 条（v3 规范） |
+| `交付_数据集与评测脚本/dataset/benchmark_v3.template.jsonl` | 同学交付的原始 4000 条（v3 规范，清洗的原料） |
 | `交付_数据集与评测脚本/dataset/removed.csv` | 被剔除的 184 条及原因 |
 | `data/benchmark/archive/benchmark_v1_1400.jsonl` | 旧版 1400 条，留档 |
 | `data/questions.jsonl` | 爬取的原始题库（2155 条，旧版口径） |

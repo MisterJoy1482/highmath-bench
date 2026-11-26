@@ -12,7 +12,7 @@ run:
   seed: 0                  # 仅对 mock / 采样生效
 
 data:
-  dataset: ../dataset/benchmark_v3.clean.jsonl
+  dataset: ../../data/benchmark/benchmark.jsonl   # 项目主数据集（v3 clean 已并入）
 
 output:
   dir: results
