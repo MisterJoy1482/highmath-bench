@@ -5,7 +5,7 @@
 - 课程：《专业实训-中级》2026 秋季，云南大学
 - 成员：何佳宜、罗旺、严浩瑞、吉豪天、卢风松、龙治东、苏健平
 - 参考：CMMLU / C-Eval / E-Eval 的数据形式，MATH、GSM8K 的难度设计
-- 状态：数据集完成（3816 题），Kimi K3.1 Pro 全量 3618 题，总体 **95.1%**
+- 状态：数据集完成（4000 题）
 
 ## 我们在做什么
 
@@ -36,16 +36,7 @@ highmath-bench/
 
 完整步骤见 [CONTRIBUTING.md](CONTRIBUTING.md)。要点：`git clone` 时用 `--filter=blob:none --sparse`，只拉 250 KB 骨架、不下 45 MB 数据；开 `exp/<你的拼音>` 分支 → 提交 → 网页开 Pull Request → 我合并。不会命令行的走网页 Upload files。
 
-## 已有结果
 
-`何佳宜/eval/` 是评测工具，完整报告在 `何佳宜/docs/评测结果.md`：
-
-| 模型 | 样本 | 准确率 | 说明 |
-| --- | --- | --- | --- |
-| Kimi K3.1 Pro（low） | 3618（全库核心集） | **95.1%** | 主结果 |
-| Kimi K3.1 Pro（max） | 3618 | 96.5% | 高思考档消融 |
-
-数据集：`何佳宜/data/benchmark/benchmark.jsonl`，3816 题，六大板块 × 三难度。
 
 ## 注意
 
